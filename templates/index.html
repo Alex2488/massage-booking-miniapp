@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Запис на масаж</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.30.0/dist/tabler-icons.min.css">
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --tg-theme-bg-color: #ffffff;
+            --tg-theme-text-color: #1a1a1a;
+            --tg-theme-hint-color: #999999;
+            --tg-theme-link-color: #2678b6;
+            --tg-theme-button-color: #2678b6;
+            --tg-theme-button-text-color: #ffffff;
+            --tg-theme-secondary-bg-color: #f0f0f0;
+        }
+        body {
+            background: var(--tg-theme-bg-color);
+            color: var(--tg-theme-text-color);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+        .btn-tg {
+            background: var(--tg-theme-button-color);
+            color: var(--tg-theme-button-text-color);
+        }
+        .btn-tg:hover {
+            opacity: 0.9;
+            background: var(--tg-theme-button-color);
+            color: var(--tg-theme-button-text-color);
+        }
+        .card-secondary {
+            background: var(--tg-theme-secondary-bg-color);
+        }
+        .date-btn.active {
+            background: var(--tg-theme-button-color) !important;
+            color: var(--tg-theme-button-text-color) !important;
+            border-color: var(--tg-theme-button-color) !important;
+        }
+        .slot-btn.available { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; cursor: pointer; }
+        .slot-btn.available:hover { background: #c8e6c9; }
+        .slot-btn.available.selected { background: var(--tg-theme-button-color) !important; color: white !important; border-color: var(--tg-theme-button-color) !important; }
+        .slot-btn.booked { background: #ffebee; color: #c62828; border: 1px solid #ef9a9a; opacity: 0.6; cursor: not-allowed; }
+        .slot-btn.blocked { background: #f5f5f5; color: #bdbdbd; border: 1px solid #e0e0e0; opacity: 0.5; cursor: not-allowed; }
+        .massage-card { transition: all 0.2s; cursor: pointer; border: 2px solid transparent; }
+        .massage-card.selected { border-color: var(--tg-theme-button-color); box-shadow: 0 0 0 3px rgba(38, 120, 182, 0.15); }
+        .massage-card:active { transform: scale(0.98); }
+        .step-indicator .step { width: 8px; height: 8px; border-radius: 50%; background: #ddd; transition: all 0.3s; }
+        .step-indicator .step.active { width: 24px; border-radius: 4px; background: var(--tg-theme-button-color); }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .hero-gradient { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="hero-gradient text-white px-4 pt-6 pb-8 rounded-b-3xl" data-aos="fade-down">
+        <div class="flex items-center gap-3 mb-2">
+            <div class="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur">
+                <i class="ti ti-massage text-2xl"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold">Relax Studio</h1>
+                <p class="text-white/70 text-sm">Запис на масаж онлайн</p>
+            </div>
+        </div>
+        <div class="flex gap-4 mt-4 text-sm text-white/80">
+            <span><i class="ti ti-clock mr-1"></i>9:00 - 19:00</span>
+            <span><i class="ti ti-map-pin mr-1"></i>Київ, вул. Хрещатик 1</span>
+        </div>
+    </div>
+
+    <!-- Step indicator -->
+    <div class="step-indicator flex justify-center gap-2 mt-4 mb-2">
+        <div class="step active" id="step1"></div>
+        <div class="step" id="step2"></div>
+        <div class="step" id="step3"></div>
+        <div class="step" id="step4"></div>
+    </div>
+
+    <!-- Step 1: Choose massage -->
+    <div id="section-massage" class="px-4 mt-4">
+        <h2 class="text-lg font-bold mb-3" data-aos="fade-up"><i class="ti ti-sparkles mr-1 text-purple-500"></i>Оберіть масаж</h2>
+        <div class="grid grid-cols-1 gap-3">
+            {% for m in massage_types %}
+            <div class="massage-card card-secondary rounded-2xl p-4 flex items-center gap-4" data-aos="fade-up" data-aos-delay="{{ loop.index * 80 }}" onclick="selectMassage('{{ m.id }}', this)">
+                <div class="w-14 h-14 rounded-2xl bg-white flex items-center justify-center shadow-sm">
+                    <i class="ti ti-{{ m.icon }} text-2xl text-purple-600"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="font-semibold">{{ m.name }}</div>
+                    <div class="text-sm opacity-60">{{ m.duration }} хв</div>
+                </div>
+                <div class="text-right">
+                    <div class="font-bold text-lg">{{ m.price }} <span class="text-sm font-normal">грн</span></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Step 2: Choose date -->
+    <div id="section-date" class="px-4 mt-6 hidden">
+        <h2 class="text-lg font-bold mb-3 fade-in"><i class="ti ti-calendar mr-1 text-blue-500"></i>Оберіть дату</h2>
+        <div class="flex gap-2 overflow-x-auto pb-2 snap-x" id="dates-scroll">
+            {% for d in dates %}
+            <button class="date-btn snap-start flex-shrink-0 w-16 py-3 rounded-2xl text-center card-secondary transition-all {% if d.is_today %}ring-2 ring-blue-200{% endif %}" onclick="selectDate('{{ d.iso }}', this)">
+                <div class="text-xs opacity-60">{{ d.weekday }}</div>
+                <div class="text-xl font-bold">{{ d.day }}</div>
+                <div class="text-xs opacity-60">{{ d.month }}</div>
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Step 3: Choose time -->
+    <div id="section-time" class="px-4 mt-6 hidden">
+        <h2 class="text-lg font-bold mb-3 fade-in"><i class="ti ti-clock mr-1 text-green-500"></i>Оберіть час</h2>
+        <div class="grid grid-cols-4 gap-2" id="time-slots">
+        </div>
+    </div>
+
+    <!-- Step 4: Confirm -->
+    <div id="section-confirm" class="px-4 mt-6 hidden">
+        <div class="fade-in">
+            <h2 class="text-lg font-bold mb-3"><i class="ti ti-check mr-1 text-emerald-500"></i>Підтвердження</h2>
+            <div class="card-secondary rounded-2xl p-5">
+                <div class="space-y-3">
+                    <div class="flex justify-between"><span class="opacity-60">Масаж</span><span class="font-semibold" id="confirm-massage"></span></div>
+                    <div class="flex justify-between"><span class="opacity-60">Дата</span><span class="font-semibold" id="confirm-date"></span></div>
+                    <div class="flex justify-between"><span class="opacity-60">Час</span><span class="font-semibold" id="confirm-time"></span></div>
+                    <div class="divider my-1"></div>
+                    <div class="flex justify-between"><span class="opacity-60">Вартість</span><span class="font-bold text-xl" id="confirm-price"></span></div>
+                </div>
+            </div>
+            <div class="mt-4 space-y-3">
+                <input type="text" id="input-name" placeholder="Ваше ім'я" class="input input-bordered w-full rounded-xl" />
+                <input type="tel" id="input-phone" placeholder="+380 XX XXX XX XX" class="input input-bordered w-full rounded-xl" />
+            </div>
+            <button class="btn btn-tg w-full mt-4 rounded-xl text-lg h-14" onclick="confirmBooking()">
+                <i class="ti ti-check mr-2"></i>Записатись
+            </button>
+        </div>
+    </div>
+
+    <!-- Success modal -->
+    <dialog id="success-modal" class="modal">
+        <div class="modal-box rounded-3xl text-center">
+            <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="ti ti-check text-3xl text-green-600"></i>
+            </div>
+            <h3 class="font-bold text-xl mb-2">Записано!</h3>
+            <p class="opacity-60 mb-4">Ви отримаєте нагадування за 2 години до візиту</p>
+            <button class="btn btn-tg rounded-xl w-full" onclick="location.reload()">Готово</button>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button>close</button></form>
+    </dialog>
+
+    <!-- Footer -->
+    <div class="fixed bottom-0 left-0 right-0 bg-base-100/80 backdrop-blur border-t py-2 px-4 text-center">
+        <div class="text-xs opacity-40">Розроблено командою <a href="https://t.me/DevRoyTeam" class="font-semibold" style="color: var(--tg-theme-link-color)">DevRoy</a></div>
+    </div>
+
+    <script>
+        AOS.init({ duration: 500, once: true });
+
+        try { if (window.Telegram && Telegram.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); } } catch(e) {}
+
+        const massageTypes = {{ massage_types | tojson }};
+        let selected = { massage: null, date: null, hour: null };
+
+        function updateSteps(step) {
+            for (let i = 1; i <= 4; i++) {
+                document.getElementById('step' + i).classList.toggle('active', i <= step);
+            }
+        }
+
+        function selectMassage(id, el) {
+            document.querySelectorAll('.massage-card').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+            selected.massage = massageTypes.find(m => m.id === id);
+            selected.date = null;
+            selected.hour = null;
+            document.getElementById('section-date').classList.remove('hidden');
+            document.getElementById('section-time').classList.add('hidden');
+            document.getElementById('section-confirm').classList.add('hidden');
+            updateSteps(2);
+            setTimeout(function() { document.getElementById('section-date').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100);
+        }
+
+        function selectDate(iso, el) {
+            document.querySelectorAll('.date-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+            selected.date = iso;
+            selected.hour = null;
+            document.getElementById('section-confirm').classList.add('hidden');
+            loadSlots(iso);
+            updateSteps(3);
+        }
+
+        async function loadSlots(date) {
+            var sec = document.getElementById('section-time');
+            sec.classList.remove('hidden');
+            var grid = document.getElementById('time-slots');
+            grid.innerHTML = '<div class="col-span-4 text-center py-4"><span class="loading loading-dots loading-md"></span></div>';
+            var res = await fetch('/api/slots/' + date);
+            var data = await res.json();
+            grid.innerHTML = '';
+            data.slots.forEach(function(s) {
+                var btn = document.createElement('button');
+                btn.className = 'slot-btn ' + s.status + ' py-3 rounded-xl font-semibold text-sm transition-all';
+                btn.textContent = s.time;
+                if (s.status === 'available') {
+                    btn.onclick = function() { selectTime(s.hour, btn); };
+                }
+                grid.appendChild(btn);
+            });
+            setTimeout(function() { sec.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100);
+        }
+
+        function selectTime(hour, el) {
+            document.querySelectorAll('.slot-btn.available').forEach(function(b) { b.classList.remove('selected'); });
+            el.classList.add('selected');
+            selected.hour = hour;
+            showConfirm();
+            updateSteps(4);
+        }
+
+        function showConfirm() {
+            var sec = document.getElementById('section-confirm');
+            sec.classList.remove('hidden');
+            document.getElementById('confirm-massage').textContent = selected.massage.name;
+            var d = new Date(selected.date);
+            var days = ['Неділя','Понеділок','Вівторок','Середа','Четвер','Пʼятниця','Субота'];
+            document.getElementById('confirm-date').textContent = days[d.getUTCDay()] + ', ' + d.getUTCDate() + '.' + String(d.getUTCMonth()+1).padStart(2,'0');
+            document.getElementById('confirm-time').textContent = String(selected.hour).padStart(2,'0') + ':00';
+            document.getElementById('confirm-price').textContent = selected.massage.price + ' грн';
+            setTimeout(function() { sec.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100);
+        }
+
+        async function confirmBooking() {
+            var name = document.getElementById('input-name').value || 'Demo User';
+            var phone = document.getElementById('input-phone').value || '+380 00 000 00 00';
+            var res = await fetch('/api/book', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    date: selected.date,
+                    hour: selected.hour,
+                    massage_type: selected.massage.id,
+                    client_name: name,
+                    client_phone: phone,
+                }),
+            });
+            var data = await res.json();
+            if (data.ok) {
+                document.getElementById('success-modal').showModal();
+            } else {
+                alert(data.error || 'Помилка');
+            }
+        }
+    </script>
+</body>
+</html>
